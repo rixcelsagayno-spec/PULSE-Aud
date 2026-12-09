@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080713">
+<title>PULSE Audio</title>
+<style>
+:root{--bg:#080713;--panel:#131126;--purple:#a855f7;--blue:#36baff;--muted:#9a96b7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0%,#251044 0,#0c0a1a 42%,#060610 100%);color:#fff;font-family:Arial,sans-serif;min-height:100vh}
+.app{max-width:520px;margin:auto;padding:22px 18px 34px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:11px}.brand img{width:45px;height:45px;border-radius:14px;box-shadow:0 0 22px #8b35ff66}.brand b{letter-spacing:4px;font-size:19px}.brand small{display:block;color:#b9a2ff;letter-spacing:4px;font-size:9px;margin-top:3px}
+.tag{color:#aaa3c7;font-size:11px;letter-spacing:2px}.hero{text-align:center;padding:12px 0 22px}.disc{width:210px;height:210px;margin:auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#28104b 0,#100d21 62%,#090815 70%);border:1px solid #6f31b9;box-shadow:0 0 20px #8b35ff88,inset 0 0 30px #8b35ff33}.disc img{width:150px;height:150px;border-radius:34px;filter:drop-shadow(0 0 18px #8b35ff)}
+h1{font-size:25px;margin:20px 0 5px}.artist{color:#aaa3c7;font-size:14px}.panel{background:linear-gradient(145deg,#19152c,#100e1e);border:1px solid #33234c;border-radius:24px;padding:20px;box-shadow:0 14px 40px #0005}
+.trackrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.trackrow strong{font-size:13px}.time{font-size:11px;color:#a8a1c2}
+input[type=range]{width:100%;accent-color:var(--purple)}.controls{display:flex;align-items:center;justify-content:center;gap:25px;margin:18px 0}.ctrl{border:0;background:transparent;color:#d9c7ff;font-size:24px;padding:8px}.play{width:66px;height:66px;border-radius:50%;border:2px solid #bd75ff;background:linear-gradient(135deg,#922df2,#4a39c8);color:#fff;font-size:26px;box-shadow:0 0 24px #a855f799}
+.actions{display:flex;gap:10px;margin-top:18px}.action{flex:1;border:1px solid #68419b;background:#211535;color:#fff;border-radius:14px;padding:14px 10px;font-weight:bold}.action.primary{background:linear-gradient(100deg,#8e2de2,#4b42c9);border:0}
+.section{display:flex;justify-content:space-between;align-items:center;margin:25px 2px 12px}.section h2{font-size:16px;margin:0}.section span{color:#b995ff;font-size:12px}
+#playlist{display:flex;flex-direction:column;gap:8px}.song{display:flex;align-items:center;gap:12px;background:#131126;border:1px solid #29213d;border-radius:14px;padding:12px}.song .num{color:#a76cff;font-weight:bold}.song .name{flex:1;min-width:0}.song .name b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.song .name small{color:#9992b5}.song button{border:0;background:transparent;color:#c5a0ff;font-size:18px}
+.footer{text-align:center;color:#716b88;font-size:10px;letter-spacing:2px;margin-top:25px}
+</style></head>
+<body><main class="app">
+<header class="top"><div class="brand"><img src="pulse_icon.png"><div><b>PULSE</b><small>A U D I O</small></div></div><div class="tag">PLAY • ENJOY • REPEAT</div></header>
+<section class="hero"><div class="disc"><img src="pulse_icon.png"></div><h1 id="title">Your sound. Your world.</h1><div class="artist" id="artist">Choose music from your device</div></section>
+<section class="panel">
+<div class="trackrow"><strong>NOW PLAYING</strong><span class="time" id="counter">00:00 / 00:00</span></div>
+<input id="seek" type="range" min="0" max="1000" value="0">
+<div class="controls"><button class="ctrl" id="prev">⏮</button><button class="play" id="toggle">▶</button><button class="ctrl" id="next">⏭</button></div>
+<div class="trackrow"><span class="time">VOLUME</span><span class="time" id="volLabel">80%</span></div><input id="volume" type="range" min="0" max="100" value="80">
+<div class="actions"><button class="action primary" id="add">＋ ADD MUSIC</button><button class="action" id="clear">CLEAR LIST</button></div>
+<input id="picker" type="file" accept="audio/*" multiple hidden>
+</section>
+<div class="section"><h2>YOUR LIBRARY</h2><span id="count">0 TRACKS</span></div><div id="playlist"></div>
+<div class="footer">PULSE AUDIO · MADE FOR YOUR MOMENTS</div>
+<audio id="audio"></audio>
+</main>
+<script>
+const audio=document.getElementById('audio'), picker=document.getElementById('picker'), list=document.getElementById('playlist');
+let songs=[], current=-1;
+const fmt=s=>{if(!isFinite(s))return '00:00';let m=Math.floor(s/60),sec=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')};
+function render(){list.innerHTML='';songs.forEach((s,i)=>{let row=document.createElement('div');row.className='song';row.innerHTML='<span class="num">'+String(i+1).padStart(2,'0')+'</span><div class="name"><b></b><small>Local audio file</small></div><button aria-label="Play">▶</button>';row.querySelector('b').textContent=s.name;row.querySelector('button').onclick=()=>play(i);row.onclick=e=>{if(e.target.tagName!=='BUTTON')play(i)};list.appendChild(row)});document.getElementById('count').textContent=songs.length+' TRACKS'}
+function play(i){if(!songs.length)return;current=(i+songs.length)%songs.length;audio.src=songs[current].url;audio.play().catch(()=>{});document.getElementById('title').textContent=songs[current].name.replace(/\.[^.]+$/,'');document.getElementById('artist').textContent='Playing from your library';document.getElementById('toggle').textContent='Ⅱ';render()}
+document.getElementById('add').onclick=()=>picker.click();
+picker.onchange=()=>{[...picker.files].forEach(f=>songs.push({name:f.name,url:URL.createObjectURL(f)}));render();if(current<0&&songs.length)play(0);picker.value=''};
+document.getElementById('toggle').onclick=()=>{if(current<0){if(songs.length)play(0);return}if(audio.paused){audio.play();document.getElementById('toggle').textContent='Ⅱ'}else{audio.pause();document.getElementById('toggle').textContent='▶'}};
+document.getElementById('prev').onclick=()=>play(current-1);document.getElementById('next').onclick=()=>play(current+1);audio.onended=()=>play(current+1);
+audio.ontimeupdate=()=>{document.getElementById('seek').value=audio.duration?audio.currentTime/audio.duration*1000:0;document.getElementById('counter').textContent=fmt(audio.currentTime)+' / '+fmt(audio.duration)};
+document.getElementById('seek').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/1000*audio.duration};
+document.getElementById('volume').oninput=e=>{audio.volume=e.target.value/100;document.getElementById('volLabel').textContent=e.target.value+'%'};audio.volume=.8;
+document.getElementById('clear').onclick=()=>{audio.pause();songs.forEach(s=>URL.revokeObjectURL(s.url));songs=[];current=-1;audio.removeAttribute('src');document.getElementById('title').textContent='Your sound. Your world.';document.getElementById('artist').textContent='Choose music from your device';document.getElementById('toggle').textContent='▶';render()};
+</script></body></html>
